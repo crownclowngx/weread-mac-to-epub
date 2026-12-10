@@ -53,10 +53,34 @@ def main(argv=None):
     parser.add_argument("--scan", action="store_true", help="打印书库清单后退出")
     parser.add_argument("--extract-once", metavar="BOOK_ID", help="提取指定书籍后退出")
     parser.add_argument("--out", help="extract-once 的输出目录（默认用应用默认目录）")
+    parser.add_argument("--epub", action="store_true",
+                        help="配合 --extract-once：提取后同时生成 EPUB")
+    parser.add_argument("--md-to-epub", metavar="MD_PATH", action="append", default=[],
+                        help="把已有 Markdown 转成 EPUB 后退出（可重复）")
+    parser.add_argument("--epub-all", nargs="?", const="", metavar="ROOT",
+                        help="扫描 ROOT 下已导出的 Markdown 并在原目录批量生成 EPUB"
+                             "（省略 ROOT 则用默认输出目录）")
     args = parser.parse_args(argv)
 
     from . import guard
     guard.install()
+
+    if args.md_to_epub:
+        from .epub import build_epub_from_markdown
+        for md in args.md_to_epub:
+            result = build_epub_from_markdown(md)
+            print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.epub_all is not None:
+        from .epub import build_epubs_in_root
+        root = args.epub_all or os.path.expanduser("~/Documents/WereadLibrary")
+        if not os.path.isdir(root):
+            print("目录不存在:", root)
+            return 2
+        for result in build_epubs_in_root(root):
+            print(json.dumps(result, ensure_ascii=False))
+        return 0
 
     from . import locator
     container = locator.find_container()
@@ -86,6 +110,12 @@ def main(argv=None):
             return 2
         out_dir = args.out or store.default_out_dir()
         stats = extractor.extract_book(container, book, out_dir)
+        if args.epub:
+            from .epub import build_epub_from_markdown
+            md_path = os.path.join(
+                out_dir, extractor.sanitize_name(book["title"]) + ".md")
+            if os.path.isfile(md_path):
+                stats["epub"] = build_epub_from_markdown(md_path)["epub"]
         print(json.dumps(stats, ensure_ascii=False))
         return 0
 

@@ -10,6 +10,7 @@
 - **产物零链接**：正文与图片引用中的网络地址全部移除；图片一律替换为本地相对路径（缓存未命中仅留占位，绝不联网补取）
 - **桌面面板（Tkinter）**：书库列表、逐书监听开关、逐书输出目录
 - **增量提取**：监听书籍缓存目录变化，新章节落地自动增量更新
+- **EPUB 导出**：Markdown → EPUB3（目录/章节/本地图片内嵌，产物零链接；支持单本与批量）
 - **多密钥兼容**：同书新旧密钥并存时逐文件派生（密钥轮换已处理）
 
 ## 目录结构
@@ -35,6 +36,12 @@ cd app
 # 自检：AES 向量 / 网络守卫 / 真实文件解密抽查
 python3 -m weread_app.main --selftest
 
+# 把已导出的书全部转成 EPUB（在原目录就地生成，自动跳过已是最新的）
+python3 -m weread_app.main --epub-all [导出根目录]
+
+# 单个 Markdown 转 EPUB
+python3 -m weread_app.main --md-to-epub <book.md>
+
 # 打开桌面面板（自动选择带可用 Tk 的 Python）
 ./run.sh
 
@@ -43,6 +50,7 @@ python3 -m weread_app.main --selftest
 ```
 
 默认输出目录 `~/Documents/WereadLibrary`；面板中可为每本书单独指定输出目录、开启/停止监听。
+面板同时提供「导出 EPUB / 全部导出 EPUB」按钮，EPUB 与 Markdown 一起生成在各书目录中。
 
 ## 算法摘要
 

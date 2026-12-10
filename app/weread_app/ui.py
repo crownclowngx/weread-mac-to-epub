@@ -48,6 +48,8 @@ class AppUI:
         ttk.Button(bar, text="开始 / 停止监听", command=self._toggle_watch).pack(side="left")
         ttk.Button(bar, text="立即提取", command=self._extract_now).pack(side="left", padx=6)
         ttk.Button(bar, text="设置该书输出目录…", command=self._set_out_dir).pack(side="left")
+        ttk.Button(bar, text="导出 EPUB", command=self._export_epub).pack(side="left", padx=6)
+        ttk.Button(bar, text="全部导出 EPUB", command=self._export_epub_all).pack(side="left")
         ttk.Button(bar, text="打开输出目录", command=self._open_out_dir).pack(side="left", padx=6)
 
         self.status_var = tk.StringVar(value="就绪")
@@ -102,6 +104,42 @@ class AppUI:
             self.store.set_default_out_dir(path)
             self.refresh()
             self._set_status("默认输出目录已更新")
+
+    def _export_epub(self):
+        bid = self._selected_book()
+        if not bid:
+            self._set_status("请先在列表中选择一本书")
+            return
+        from .epub import build_epub_from_markdown
+        from .extractor import sanitize_name
+        row = self.store.get_book(bid)
+        out_dir = self.store.book_out_dir(bid)
+        md_path = os.path.join(out_dir, sanitize_name(row["title"]) + ".md")
+        if not os.path.isfile(md_path):
+            self._set_status("还没有提取结果，请先提取")
+            return
+        try:
+            result = build_epub_from_markdown(md_path)
+            self._set_status(
+                f"EPUB 已生成：{result['epub']}（{result['chapters']} 章，{result['images']} 图）")
+        except Exception as e:
+            self._set_status(f"EPUB 生成失败：{e}")
+
+    def _export_epub_all(self):
+        from .epub import build_epubs_in_root
+        root = self.store.default_out_dir()
+        if not os.path.isdir(root):
+            self._set_status(f"默认输出目录不存在：{root}")
+            return
+        self._set_status("正在批量生成 EPUB …")
+        self.root.update_idletasks()
+        try:
+            results = build_epubs_in_root(root)
+            done = sum(1 for r in results if "skipped" not in r)
+            skipped = len(results) - done
+            self._set_status(f"EPUB 批量完成：新生成 {done}，跳过 {skipped}（{root}）")
+        except Exception as e:
+            self._set_status(f"批量生成失败：{e}")
 
     def _open_out_dir(self):
         bid = self._selected_book()
