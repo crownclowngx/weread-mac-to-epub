@@ -11,6 +11,8 @@ import uuid
 import zipfile
 from datetime import datetime, timezone
 
+from .extractor import is_ignored_image
+
 _MEDIA_TYPES = {
     ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
     ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif",
@@ -137,6 +139,8 @@ def build_epub_from_markdown(md_path: str, epub_path: str = None,
                 parts.append(f"<p>{_esc(block[1])}</p>")
             elif block[0] == "img":
                 src = block[1]
+                if is_ignored_image(src):
+                    continue  # 「注」角标等装饰图不入书
                 if re.match(r"^[a-z][a-z0-9+.-]*://", src, re.I):
                     continue  # 零链接：跳过任何网络引用
                 local = os.path.join(base_dir, src)

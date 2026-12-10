@@ -77,6 +77,18 @@ def sanitize_name(name: str) -> str:
     return re.sub(r'[\\/:*?"<>|\s]+', "_", name).strip("_") or "book"
 
 
+# 「注」角标等装饰图：无阅读价值，提取时跳过
+_IGNORED_IMAGE_RE = re.compile(r"(?i)^note(@\d+x)?\.(png|jpe?g|gif|webp)$")
+
+
+def is_ignored_image(src: str) -> bool:
+    if re.match(r"^[a-z][a-z0-9+.-]*://", src, re.I):
+        name = os.path.basename(urlparse(src).path)
+    else:
+        name = os.path.basename(src)
+    return bool(_IGNORED_IMAGE_RE.match(name))
+
+
 def _find_cached(md5_hex, book_dir, global_cache):
     dirs = [os.path.join(book_dir, "com.hackemist.SDWebImageCache.cachedImages"),
             global_cache]
@@ -153,7 +165,8 @@ def extract_book(container, book, out_dir, status_cb=None):
     password_cache = {}
     heading_seen = set()
     stats = {"pages": 0, "pages_failed": 0, "images_total": 0,
-             "images_copied": 0, "images_missing": 0, "keys": 0}
+             "images_copied": 0, "images_missing": 0, "images_skipped": 0,
+             "keys": 0}
 
     for idx, fname in enumerate(files):
         report(f"提取中 {idx + 1}/{len(files)}")
@@ -187,6 +200,9 @@ def extract_book(container, book, out_dir, status_cb=None):
                 if text:
                     md_lines.append(text + "\n")
             elif kind == "img":
+                if is_ignored_image(payload):
+                    stats["images_skipped"] += 1
+                    continue
                 stats["images_total"] += 1
                 local, dst_name = _resolve_image(
                     payload, book_dir, text_dir, container.global_cache)
@@ -226,6 +242,7 @@ def extract_book(container, book, out_dir, status_cb=None):
         "images_total": stats["images_total"],
         "images_copied": stats["images_copied"],
         "images_missing": stats["images_missing"],
+        "images_skipped": stats["images_skipped"],
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "markdown": md_path,
     }

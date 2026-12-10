@@ -11,6 +11,7 @@
 - **桌面面板（Tkinter）**：书库列表、逐书监听开关、逐书输出目录
 - **增量提取**：监听书籍缓存目录变化，新章节落地自动增量更新
 - **EPUB 导出**：Markdown → EPUB3（目录/章节/本地图片内嵌，产物零链接；支持单本与批量）
+- **装饰图过滤**：「注」角标（note.png）在提取与 EPUB 导出时自动跳过；存量可用 `--clean-notes` 清理
 - **多密钥兼容**：同书新旧密钥并存时逐文件派生（密钥轮换已处理）
 
 ## 目录结构
@@ -41,6 +42,9 @@ python3 -m weread_app.main --epub-all [导出根目录]
 
 # 单个 Markdown 转 EPUB
 python3 -m weread_app.main --md-to-epub <book.md>
+
+# 清理已导出 Markdown 中的「注」角标引用（并删除对应图片）
+python3 -m weread_app.main --clean-notes [导出根目录]
 
 # 打开桌面面板（自动选择带可用 Tk 的 Python）
 ./run.sh

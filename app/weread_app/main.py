@@ -60,6 +60,9 @@ def main(argv=None):
     parser.add_argument("--epub-all", nargs="?", const="", metavar="ROOT",
                         help="扫描 ROOT 下已导出的 Markdown 并在原目录批量生成 EPUB"
                              "（省略 ROOT 则用默认输出目录）")
+    parser.add_argument("--clean-notes", nargs="?", const="", metavar="ROOT",
+                        help="清理已导出 Markdown 中的「注」角标（note.png）引用并删除对应图片"
+                             "（省略 ROOT 则用默认输出目录）")
     args = parser.parse_args(argv)
 
     from . import guard
@@ -80,6 +83,34 @@ def main(argv=None):
             return 2
         for result in build_epubs_in_root(root):
             print(json.dumps(result, ensure_ascii=False))
+        return 0
+
+    if args.clean_notes is not None:
+        import re as _re
+        from .epub import find_markdowns
+        root = args.clean_notes or os.path.expanduser("~/Documents/WereadLibrary")
+        if not os.path.isdir(root):
+            print("目录不存在:", root)
+            return 2
+        line_re = _re.compile(
+            r"(?i)^!\[[^\]]*\]\(images/note(@\d+x)?\.(png|jpe?g|gif|webp)\)$")
+        img_re = _re.compile(r"(?i)^note(@\d+x)?\.(png|jpe?g|gif|webp)$")
+        removed_lines = removed_images = 0
+        for md in find_markdowns(root):
+            lines = open(md, encoding="utf-8").read().splitlines()
+            kept = [ln for ln in lines if not line_re.match(ln.strip())]
+            if len(kept) != len(lines):
+                removed_lines += len(lines) - len(kept)
+                with open(md, "w", encoding="utf-8") as f:
+                    f.write("\n".join(kept) + "\n")
+            img_dir = os.path.join(os.path.dirname(md), "images")
+            if os.path.isdir(img_dir):
+                for f in os.listdir(img_dir):
+                    if img_re.match(f):
+                        os.remove(os.path.join(img_dir, f))
+                        removed_images += 1
+        print(json.dumps({"root": root, "removed_md_lines": removed_lines,
+                          "removed_images": removed_images}, ensure_ascii=False))
         return 0
 
     from . import locator
