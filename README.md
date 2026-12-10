@@ -27,7 +27,7 @@ tools/
 
 ## 快速开始
 
-要求：Python 3.10+（macOS 系统自带 python3 即可）。
+要求：Python 3.10+。命令行功能用系统自带 python3 即可；**桌面面板需要 Tk ≥ 8.6**（macOS 14/15 自带的 Tk 8.5 存在窗口无法显示的兼容问题），推荐先执行 `brew install python-tk@3.14`，`./run.sh` 会自动选用可用的解释器。
 
 ```bash
 cd app
@@ -35,8 +35,8 @@ cd app
 # 自检：AES 向量 / 网络守卫 / 真实文件解密抽查
 python3 -m weread_app.main --selftest
 
-# 打开桌面面板
-python3 -m weread_app.main
+# 打开桌面面板（自动选择带可用 Tk 的 Python）
+./run.sh
 
 # （可选）以进程级断网沙箱启动，只会禁止该进程联网，系统网络不受影响
 ./run_sandboxed.sh
